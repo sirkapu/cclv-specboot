@@ -47,7 +47,6 @@ if ! git rev-list "$RANGE" >/dev/null 2>&1; then
 fi
 BASE=""
 [[ "$RANGE" == *..* ]] && BASE="${RANGE%%..*}"
-TIP="${RANGE##*..}"
 echo "Auditing commit range: $RANGE"
 
 # Judge the pulled commits by the lane map as it was before them, so a commit
@@ -80,13 +79,39 @@ commit_files() {
     fi
 }
 
+# The CC-owned part of AGENTS.md, between the CCLV markers.
+cclv_block() {
+    awk '/<!-- CCLV:BEGIN -->/ {f = 1} f {print} /<!-- CCLV:END -->/ {f = 0}'
+}
+
+# edits_cclv_block SHA — succeed if the commit itself changed the CCLV block, i.e. its
+# block differs from every parent's (a merge that keeps one side's block didn't edit it).
+# Judged per commit, so other commits' block edits in the same pull are not blamed on it.
+edits_cclv_block() {
+    local block parents parent
+    block="$(git show "$1:AGENTS.md" 2>/dev/null | cclv_block)"
+    parents="$(git rev-list --no-walk --parents "$1" | cut -s -d' ' -f2-)"
+    if [[ -z "$parents" ]]; then
+        [[ -n "$block" ]]
+        return
+    fi
+    for parent in $parents; do
+        [[ "$block" == "$(git show "$parent:AGENTS.md" 2>/dev/null | cclv_block)" ]] && return 1
+    done
+    return 0
+}
+
 # 2. Split changed files by who committed them
-LV_FILES=""; OTHER_FILES=""; LV_COMMITS=0; ALL_COMMITS=0
+LV_FILES=""; OTHER_FILES=""; LV_COMMITS=0; ALL_COMMITS=0; CCLV_EDITS=""
 for sha in $(git rev-list "$RANGE"); do
     ALL_COMMITS=$((ALL_COMMITS+1))
     if is_lovable_commit "$sha"; then
         LV_COMMITS=$((LV_COMMITS+1))
-        LV_FILES+=$'\n'"$(commit_files "$sha")"
+        files="$(commit_files "$sha")"
+        LV_FILES+=$'\n'"$files"
+        if grep -qx 'AGENTS.md' <<< "$files" && edits_cclv_block "$sha"; then
+            CCLV_EDITS+=" $(git rev-parse --short "$sha")"
+        fi
     else
         OTHER_FILES+=$'\n'"$(commit_files "$sha")"
     fi
@@ -95,11 +120,6 @@ LV_FILES=$(printf '%s\n' "$LV_FILES" | sed '/^$/d' | sort -u)
 OTHER_FILES=$(printf '%s\n' "$OTHER_FILES" | sed '/^$/d' | sort -u)
 echo "Commits in range: $ALL_COMMITS ($LV_COMMITS by Lovable)"
 echo ""
-
-# The CC-owned part of AGENTS.md, between the CCLV markers.
-cclv_block() {
-    awk '/<!-- CCLV:BEGIN -->/ {f = 1} f {print} /<!-- CCLV:END -->/ {f = 0}'
-}
 
 # 3. Audit lane crossings
 echo "==> Auditing lane crossings..."
@@ -111,8 +131,8 @@ while IFS= read -r file; do
         echo -e "${YELLOW}  ? No OWNERSHIP.md row:${RESET} $file (touched by Lovable) — add a row"
         UNMAPPED=$((UNMAPPED+1))
     elif [[ "$file" == "AGENTS.md" ]]; then
-        if [[ -n "$BASE" ]] && [[ "$(git show "$BASE:AGENTS.md" 2>/dev/null | cclv_block)" != "$(git show "$TIP:AGENTS.md" 2>/dev/null | cclv_block)" ]]; then
-            echo -e "${RED}  ⚠ Lane crossing:${RESET} AGENTS.md — Lovable edited the CCLV block (CC-owned)"
+        if [[ -n "$CCLV_EDITS" ]]; then
+            echo -e "${RED}  ⚠ Lane crossing:${RESET} AGENTS.md — Lovable edited the CCLV block (CC-owned) in:$CCLV_EDITS"
             CROSSINGS=$((CROSSINGS+1))
             EXIT_CODE=1
         else

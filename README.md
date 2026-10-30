@@ -80,7 +80,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) — covers project layout, how to add a
 
 ## Status
 
-**v0.4.0 — Spec Kit spec layer, TanStack Start lanes, AGENTS.md routing.** Lovable's current scaffold (TanStack Start) gets its own lane map, `AGENTS.md` becomes a routing block that coexists with Lovable's, the MCP loop handles approval pauses, and CW runs as a Claude Code subagent. Built on the v0.3.x Lovable MCP integration.
+**v0.4.1 — Spec Kit spec layer, TanStack Start lanes, AGENTS.md routing; per-commit CCLV audit.** Lovable's current scaffold (TanStack Start) gets its own lane map, `AGENTS.md` becomes a routing block that coexists with Lovable's, the MCP loop handles approval pauses, and CW runs as a Claude Code subagent. Built on the v0.3.x Lovable MCP integration.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the full list.
 

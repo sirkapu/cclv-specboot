@@ -25,7 +25,7 @@ What it does:
 - Audits exactly what the pull brought in (`ORIG_HEAD..HEAD`; override with `VERIFY_RANGE=a..b`).
 - Recognises Lovable's commits by their real author, `gpt-engineer-app[bot]` (or `lovable-dev[bot]` / `Lovable`), or by the `X-Lovable-Edit-ID` trailer. Override with `LOVABLE_AUTHOR_REGEX`.
 - Looks up every file Lovable touched in `OWNERSHIP.md` (most specific row wins) and flags each one outside LV's lane.
-- Flags any Lovable edit inside the `CCLV` block of `AGENTS.md`. Lovable's own notes elsewhere in that file are fine.
+- Flags any Lovable edit inside the `CCLV` block of `AGENTS.md`, checking each Lovable commit against its parent, and names the commits. Lovable's own notes elsewhere in that file are fine, and CC's block edits in the same pull aren't blamed on Lovable.
 - Lists Lovable-touched files with no `OWNERSHIP.md` row (add rows), LV-owned files changed by someone else, and any committed `.env.local`.
 - Runs `lint` and `build` (bun when the project uses it, npm otherwise).
 

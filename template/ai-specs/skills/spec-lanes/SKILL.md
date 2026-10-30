@@ -32,6 +32,7 @@ The output lists each open task with its lane:
 | `CC` | Every mapped path is CC's (or shared) | You implement it |
 | `LV` | Its paths are LV's (server functions, migrations, auth, …) | Send it to Lovable |
 | `MIXED` | Touches both CC-only and LV-only paths | Edit `tasks.md`: split it into a CC task and an LV task, then re-run |
+| `HUMAN` | Touches a `Human`-only path (e.g. `.env.local`), whatever else it names | Sir does that part by hand. Split any agent work into its own task and re-run; no agent implements a HUMAN task |
 | `UNKNOWN` | No path matches an `OWNERSHIP.md` row | Decide, and add the missing rows to `OWNERSHIP.md` |
 | `CW` | Only CW-owned paths | Belongs in a CW brief |
 

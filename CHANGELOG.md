@@ -2,6 +2,12 @@
 
 All notable changes to cclv-specboot. Follows [Keep a Changelog](https://keepachangelog.com).
 
+## [0.4.1] — 2026-10-30
+
+### Fixed — lane scripts (found by Codex's PR review on a project install)
+- `verify-after-pull.sh` judged the `AGENTS.md` CCLV block by comparing the start and end of the whole pull. A CC block edit pulled together with a Lovable commit that touched only Lovable's notes was reported as a Lovable crossing, and a Lovable block edit that a later commit restored went unreported. It now checks each Lovable commit against its parents (a merge that keeps one side's block isn't an edit) and names the offending commits.
+- `spec-lanes.sh` ignored `Human`-owned paths, so a task naming `.env.local` and `README.md` landed in the CC lane and in the printed `/speckit-implement` call. Such tasks now get a `HUMAN` lane (`--ids HUMAN`), which takes precedence and stays out of every agent's list.
+
 ## [0.4.0] — 2026-10-28
 
 Research and plan: `docs/superpowers/specs/2026-10-28-kit-refresh-plan.md`.
