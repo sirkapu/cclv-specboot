@@ -2,6 +2,11 @@
 
 All notable changes to cclv-specboot. Follows [Keep a Changelog](https://keepachangelog.com).
 
+## [0.5.2] — 2026-12-23
+
+### Changed
+- The request is the approval: if Sir asks for something to be published, CC publishes it when it's ready, without a second OK. CC asks only about steps that can't be undone, and otherwise picks, says so and continues.
+
 ## [0.5.1] — 2026-12-23
 
 ### Fixed
