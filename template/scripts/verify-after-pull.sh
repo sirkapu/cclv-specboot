@@ -173,6 +173,19 @@ PM=npm
 if [[ -f bun.lock || -f bun.lockb ]] && command -v bun >/dev/null 2>&1; then
     PM=bun
 fi
+# With ESLint, lint only the files in the range: many Lovable projects start with lint
+# errors, and an audit that is always red stops meaning anything.
+LINT_FILES=()
+while IFS= read -r file; do
+    [[ "$file" =~ \.(ts|tsx|js|jsx)$ && -f "$file" ]] && LINT_FILES+=("$file")
+done <<< "$LV_FILES"$'\n'"$OTHER_FILES"
+run_task() {
+    if [[ "$1" == lint && -x node_modules/.bin/eslint ]] && grep -Eq '"lint": *"eslint' package.json; then
+        [[ ${#LINT_FILES[@]} -eq 0 ]] || node_modules/.bin/eslint --quiet --no-warn-ignored "${LINT_FILES[@]}"
+    else
+        $PM run "$1"
+    fi
+}
 TASK_LOG="$(mktemp)"
 trap 'rm -f "$TASK_LOG"; [[ "$OWNERSHIP_FILE" == OWNERSHIP.md ]] || rm -f "$OWNERSHIP_FILE"' EXIT
 if [[ -f package.json && ! -d node_modules ]]; then
@@ -181,10 +194,10 @@ if [[ -f package.json && ! -d node_modules ]]; then
 else
     for task in lint build; do
         if [[ -f package.json ]] && grep -q "\"$task\":" package.json; then
-            if $PM run "$task" > "$TASK_LOG" 2>&1; then
+            if run_task "$task" > "$TASK_LOG" 2>&1; then
                 echo -e "${GREEN}  ✓ $task passed.${RESET}"
             else
-                echo -e "${RED}  ✗ $task failed ($PM run $task). Last lines:${RESET}"
+                echo -e "${RED}  ✗ $task failed. Last lines:${RESET}"
                 tail -30 "$TASK_LOG"
                 EXIT_CODE=1
             fi

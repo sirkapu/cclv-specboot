@@ -2,6 +2,11 @@
 
 All notable changes to cclv-specboot. Follows [Keep a Changelog](https://keepachangelog.com).
 
+## [0.5.1] — 2026-12-23
+
+### Fixed
+- `verify-after-pull.sh` linted the whole project, so one that already had lint errors failed every audit. When the lint script is ESLint, it now checks only the files in the audited range, errors only.
+
 ## [0.5.0] — 2026-12-23
 
 Context diet. The kit told every agent to read far more than a task needs, and repeated the same rules in several files. Sizes below are bytes on a fresh install.
