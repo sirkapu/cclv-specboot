@@ -1,14 +1,11 @@
 # OWNERSHIP.md — {{PROJECT_NAME}}
 
-**File-by-file ownership matrix. Every player (CC, LV, CW) must consult this before editing.**
-
 Stack: **TanStack Start** (Lovable's default for new projects since 2026-05-13). LV's backend lives inside `src/` as server functions, so lanes are drawn by file kind, not by top-level folder.
 
-## How to read this table
+Look a path up with `bash scripts/lib/lanes.sh <path>` instead of reading this file. Scripts parse the table: keep each row on one line, paths in backticks in the first column, owners comma-separated in the second.
 
-- The **most specific** row wins. File-kind rows (`**/*.functions.ts`) beat folder rows (`src/lib/**`, `src/components/**`); among the rest, the path with the most literal characters wins (`src/components/ui/**` beats `src/components/**`), and on a tie the earlier row.
-- **Owner** is who may edit. `Shared` means CC and LV may both edit. `Human` means only the human, never an agent.
-- `scripts/verify-after-pull.sh` and `scripts/spec-lanes.sh` parse this table. Keep each row on one line, with paths in backticks in the first column and owners, comma-separated, in the second.
+- The **most specific** row wins: file-kind rows (`**/*.functions.ts`) first, then the path with the most literal characters.
+- `Shared` means CC and LV may both edit. `Human` means no agent may.
 
 ## Ownership table
 
@@ -31,8 +28,8 @@ Stack: **TanStack Start** (Lovable's default for new projects since 2026-05-13).
 | `src/contracts/**` | CC | LV imports these types, never edits them |
 | `drizzle/**`, `drizzle.config.ts` | LV | Lovable Cloud schema + migrations (since 2026-10-07) |
 | `supabase/**` | LV | Older migrations, edge functions (if any), config |
-| `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `components.json`, `bunfig.toml`, `wrangler.jsonc` | LV | Build config — CC never touches |
-| `package.json`, `bun.lock` | Shared | See Coordination below |
+| `vite.config.ts`, `tsconfig.json`, `eslint.config.js`, `components.json`, `bunfig.toml`, `wrangler.jsonc`, `vitest.config.ts` | LV | Build config — CC never touches |
+| `package.json`, `bun.lock` | Shared | Both add packages; CC reconciles version conflicts after a pull |
 | `.lovable/**` | LV | Lovable metadata and plans (`.lovable/plan.md`) |
 | `.env` | LV | Committed public values written by Lovable Cloud — never secrets |
 | `.env.local` | Human | Personal values for `npm run dev` — never committed |
@@ -45,49 +42,7 @@ Stack: **TanStack Start** (Lovable's default for new projects since 2026-05-13).
 | `docs/**`, `ai-specs/**`, `scripts/**`, `README.md` | CC | Standards, skills, scripts, docs |
 | `.claude/**`, `.specify/**`, `specs/**` | CC | Claude Code config; Spec Kit specs, plans, tasks (if installed) |
 | `GEMINI.md`, `.cursor/**`, `.vscode/**` | CC | Entry files for other IDE agents |
-| `public/**`, `.gitignore` | Shared | Static assets; ignore rules |
+| `public/**`, `src/assets/**`, `.gitignore` | Shared | Static assets; ignore rules |
+| `src/**` | CC | Anything in `src/` without a more specific row |
 
-## Lane-crossing protocol
-
-If a player edits a file outside its lane:
-
-1. The change MUST be logged in the response report (LV) or `build-state.md` (CC) or CW report (CW) under a **"Lane Crossings"** section.
-2. The log includes: which file, what change, why it couldn't be done in-lane.
-3. Silent cross-lane edits are a regression — `verify-after-pull.sh` flags them, and they surface in the next CW review.
-
-## Adding a new path to this matrix
-
-Whoever first creates the path also adds the row in the same commit/prompt:
-
-- CC commits → CC adds the row.
-- LV ships a new kind of file → LV names it in its response report; CC merges the row into `OWNERSHIP.md` on the next sync.
-
-`verify-after-pull.sh` lists LV-touched files that match no row. Add a row for each.
-
-## Coordination — shared files
-
-`package.json` and `bun.lock` are edited by both CC and LV (Lovable's dependency handling). Lovable projects use bun; keep one lockfile.
-
-- Most recent commit wins on simple adds.
-- If both add the same package at different versions, CC reconciles after the next pull and notes it in `build-state.md`.
-
-## Quick reference — "who edits this?"
-
-- A server function (`*.functions.ts`) or server-only module (`*.server.ts`)? **LV.**
-- A schema change or migration? **LV.**
-- shadcn component in `ui/`? **LV.**
-- A route's UI, a component, a hook? **CC.**
-- A contract type? **CC** — LV imports it.
-- The Lovable Project Instructions? **CC** writes the canonical copy to `control-center/lovable-knowledge.md` and syncs it (kb-sync skill).
-- A test report? **CW** (writes to `control-center/cw-reports/`).
-
-## Standards layering
-
-`docs/standards/` is CC-owned but read by all three agents:
-
-- `base.md` — read by CC, LV, CW.
-- `frontend.md` — read by CC.
-- `backend.md` — read by LV.
-- `qa.md` — read by CW.
-
-If you propose a change to any standard, it goes through CC (and surfaces in the next `build-state.md` entry).
+Crossings are logged under "Lane Crossings" (base.md §7), and `verify-after-pull.sh` flags silent ones. Whoever creates a new kind of path adds its row; if LV creates it, CC adds the row after the pull. Keep one lockfile per project.

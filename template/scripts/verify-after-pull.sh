@@ -2,6 +2,7 @@
 # verify-after-pull.sh — run right after `git pull` brings in Lovable's commits.
 # Audits lane crossings in exactly what was pulled (per OWNERSHIP.md), then runs lint + build.
 #
+#   --if-lovable                 exit quietly when the range has no Lovable commits
 #   VERIFY_RANGE=<base>..<tip>   audit this range instead (default: ORIG_HEAD..HEAD)
 #   LOVABLE_AUTHOR_REGEX=<ERE>   override how Lovable's commits are recognised
 
@@ -18,6 +19,8 @@ GREEN='\033[0;32m'
 RESET='\033[0m'
 
 EXIT_CODE=0
+ONLY_IF_LOVABLE=0
+[[ "${1:-}" == "--if-lovable" ]] && ONLY_IF_LOVABLE=1
 
 # Lovable's commits are authored by its GitHub app: lovable-dev[bot], which raw git log
 # shows as gpt-engineer-app[bot] (its earlier name); scaffold commits may read "Lovable".
@@ -26,9 +29,6 @@ EXIT_CODE=0
 LOVABLE_AUTHOR_REGEX="${LOVABLE_AUTHOR_REGEX:-gpt-engineer-app\[bot\]|lovable-dev\[bot\]|^Lovable$}"
 
 cd "$(git rev-parse --show-toplevel)" || exit 1
-
-echo "==> Verify-after-pull starting..."
-echo ""
 
 # 1. Determine the commit range to audit
 if [[ -n "${VERIFY_RANGE:-}" ]]; then
@@ -118,6 +118,10 @@ for sha in $(git rev-list "$RANGE"); do
 done
 LV_FILES=$(printf '%s\n' "$LV_FILES" | sed '/^$/d' | sort -u)
 OTHER_FILES=$(printf '%s\n' "$OTHER_FILES" | sed '/^$/d' | sort -u)
+if [[ $ONLY_IF_LOVABLE -eq 1 && $LV_COMMITS -eq 0 ]]; then
+    echo "No Lovable commits to audit."
+    exit 0
+fi
 echo "Commits in range: $ALL_COMMITS ($LV_COMMITS by Lovable)"
 echo ""
 
@@ -163,31 +167,38 @@ elif [[ $CROSSINGS -eq 0 ]]; then
 fi
 echo ""
 
-# 4/5. Lint + build (bun when the project uses it, npm otherwise)
+# 4/5. Lint + build (bun when the project uses it, npm otherwise). A pass prints one
+# line; only a failure prints its log, so a clean run stays cheap to read.
 PM=npm
 if [[ -f bun.lock || -f bun.lockb ]] && command -v bun >/dev/null 2>&1; then
     PM=bun
 fi
-for task in lint build; do
-    if [[ -f package.json ]] && grep -q "\"$task\"" package.json; then
-        echo "==> Running $PM run $task..."
-        if $PM run "$task" 2>&1 | tail -30; then
-            echo -e "${GREEN}  ✓ $task passed.${RESET}"
-        else
-            echo -e "${RED}  ✗ $task failed.${RESET}"
-            EXIT_CODE=1
+TASK_LOG="$(mktemp)"
+trap 'rm -f "$TASK_LOG"; [[ "$OWNERSHIP_FILE" == OWNERSHIP.md ]] || rm -f "$OWNERSHIP_FILE"' EXIT
+if [[ -f package.json && ! -d node_modules ]]; then
+    echo -e "${YELLOW}  ~ Lint and build skipped: node_modules is missing. Install dependencies and re-run.${RESET}"
+    EXIT_CODE=1
+else
+    for task in lint build; do
+        if [[ -f package.json ]] && grep -q "\"$task\":" package.json; then
+            if $PM run "$task" > "$TASK_LOG" 2>&1; then
+                echo -e "${GREEN}  ✓ $task passed.${RESET}"
+            else
+                echo -e "${RED}  ✗ $task failed ($PM run $task). Last lines:${RESET}"
+                tail -30 "$TASK_LOG"
+                EXIT_CODE=1
+            fi
         fi
-        echo ""
-    fi
-done
+    done
+fi
+echo ""
 
 # 6. Summary
 if [[ $EXIT_CODE -eq 0 ]]; then
     echo -e "${GREEN}==> Verify passed. Safe to wire frontend.${RESET}"
-    echo "    Next: lv-response-reader (MCP reply + get_diff) if you haven't already."
 else
     echo -e "${RED}==> Verify found issues. Address before wiring frontend.${RESET}"
-    echo "    - Lane crossings: review each file's diff, decide revert vs accept (base.md §14)."
+    echo "    - Lane crossings: review each file's diff, decide revert vs accept (base.md §11)."
     echo "    - Lint/build failures: fix root cause."
 fi
 [[ $UNMAPPED -gt 0 ]] && echo "    - $UNMAPPED Lovable-touched file(s) have no OWNERSHIP.md row — add rows."

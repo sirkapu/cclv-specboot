@@ -30,4 +30,4 @@ supabase/              ← Edge functions + migrations (LV)
 
 ## How LV consumes contracts
 
-Edge functions run in Deno and cannot import `src/contracts/`. When you write an LV prompt, **paste the contract types verbatim** under `## Contract Types`.
+Edge functions run in Deno and cannot import `src/contracts/`. When you write an LV prompt, **paste the contract types verbatim** under `## Contract`.

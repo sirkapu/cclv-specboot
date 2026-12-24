@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # lanes.sh — read OWNERSHIP.md and answer "who owns this path?".
 # Sourced by verify-after-pull.sh and spec-lanes.sh. Bash 3.2 compatible (macOS).
+# Run directly to look up owners: bash scripts/lib/lanes.sh <path>...
 #
 # OWNERSHIP.md rows look like:  | `glob`[, `glob` ...] | OWNERS | notes |
 # OWNERS is a comma-separated list of CC, LV, CW, Shared (= CC and LV) or Human.
@@ -74,3 +75,13 @@ lane_allows() {
     [[ "$owners" == *",Shared,"* && ( "$role" == CC || "$role" == LV ) ]] && return 0
     return 1
 }
+
+# Direct run: print "OWNERS<tab>path" for each argument.
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    [[ $# -gt 0 ]] || { echo "Usage: bash scripts/lib/lanes.sh <path>..."; exit 1; }
+    lanes_load "$(git rev-parse --show-toplevel 2>/dev/null || pwd)/OWNERSHIP.md" || exit 1
+    for path in "$@"; do
+        owners="$(lane_owner "${path#./}")"
+        printf '%s\t%s\n' "${owners:-(no row)}" "$path"
+    done
+fi

@@ -25,14 +25,14 @@ If only ONE AI agent works on your repo, use [Spec Kit](https://github.com/githu
 ├── AGENTS.md                     ← Routing block every agent reads (Lovable keeps its own notes here too)
 ├── OWNERSHIP.md                  ← File-by-file lanes, per stack; scripts parse it
 ├── docs/standards/               ← Shared + per-role standards
-│   ├── base.md                   ← Cross-agent rules (read FIRST)
-│   ├── frontend.md / backend.md / qa.md / documentation.md
+│   ├── base.md                   ← Cross-agent rules, opened by section
+│   ├── frontend.md / backend.md / qa.md
 ├── ai-specs/
-│   ├── agents/                   ← Personas; cw-reviewer is installed as a Claude Code subagent
-│   └── skills/                   ← 13 workflow skills (auto-load in CC), incl. spec-lanes for Spec Kit
+│   ├── agents/                   ← cw-reviewer, installed as a Claude Code subagent
+│   └── skills/                   ← 10 workflow skills (auto-load in CC), incl. spec-lanes for Spec Kit
 ├── control-center/               ← LV prompts/responses/blockers, CW briefs/reports, LV's Project Instructions
 ├── src/contracts/                ← API boundary types (CC owns)
-└── scripts/                      ← verify-after-pull.sh, spec-lanes.sh, sync-agent-symlinks.sh
+└── scripts/                      ← start.sh (session briefing), verify-after-pull.sh, spec-lanes.sh, rotate-build-state.sh
 ```
 
 ## Install
@@ -43,7 +43,9 @@ Two paths — pick whichever fits your workflow.
 
 ```bash
 git clone https://github.com/sirkapu/cclv-specboot.git /tmp/cclv-specboot
-bash /tmp/cclv-specboot/bin/install.sh /path/to/your/project   # --stack tanstack-start|vite-edge to override detection
+bash /tmp/cclv-specboot/bin/install.sh \
+  --name "My app" --tagline "What it does" --audience "Who it's for" \
+  --language English --lovable-id <project-id> /path/to/your/project
 ```
 
 Optional, Spec Kit as the spec layer (run inside the project):
@@ -53,7 +55,7 @@ uv tool install specify-cli
 specify init --here --integration claude
 ```
 
-Then follow the placeholder-filling and Lovable setup steps in [INSTALL.md](./INSTALL.md).
+Then follow the Lovable setup steps in [INSTALL.md](./INSTALL.md).
 
 ### Path 2 — Paste-prompt (AI-driven)
 
@@ -80,7 +82,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) — covers project layout, how to add a
 
 ## Status
 
-**v0.4.1 — Spec Kit spec layer, TanStack Start lanes, AGENTS.md routing; per-commit CCLV audit.** Lovable's current scaffold (TanStack Start) gets its own lane map, `AGENTS.md` becomes a routing block that coexists with Lovable's, the MCP loop handles approval pauses, and CW runs as a Claude Code subagent. Built on the v0.3.x Lovable MCP integration.
+**v0.5.0 — context diet.** One script briefs each session instead of a list of files to read, rules live in one place, Lovable gets a self-contained instruction sheet, and the MCP loop matches Lovable's current tools. `bin/selftest.sh` installs the kit into throwaway repos, checks the scripts, and fails if the always-loaded files grow past their budget.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the full list.
 

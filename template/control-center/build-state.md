@@ -1,24 +1,16 @@
 # Build State — {{PROJECT_NAME}}
 
-Running session log. Newest at top. Updated at end of every session that ships code.
+Read at every session start (through `scripts/start.sh`), so keep it short. Older sessions live in `build-state-archive.md`.
 
----
+## NOW
 
-## Session 0 — Bootstrap ({{TODAY}})
+- **Live:** (what users can use today)
+- **In progress:** kit installed; LV Project Instructions not synced yet
+- **Next:** (the next slice)
+- **Waiting on Sir:** nothing
 
-**Commits:** [initial bootstrap commit]
-**What shipped:**
-- cclv-specboot template installed.
-- Placeholders filled (`{{PROJECT_NAME}}`, etc.).
-- LV Project Instructions synced via MCP (or pasted).
-- AGENTS.md pushed to the branch Lovable syncs from (auto-read; nothing to pin).
-- First LV prompt: auth + credits foundations (status: pending).
+## Session {{TODAY}} — Kit installed
 
-**Open follow-ups:**
-- [ ] LV ships LV-001 (auth + credits foundations).
-- [ ] Wire `useAuth` consumer.
-- [ ] Write CW-001 to verify signup flow.
-
-**Lane crossings:** none
-**LV Project Instructions:** initial sync via MCP (or paste) — confirmed.
-**Notes:** Project initialized via cclv-specboot (kit version in `.cclv-specboot-version`). See `docs/reports/{{TODAY}}-bootstrap.md` for setup details.
+- **Shipped:** cclv-specboot installed (version in `.cclv-specboot-version`).
+- **Lane crossings:** none
+- **Follow-ups:** sync LV's Project Instructions (`kb-sync`); fill `architecture.md`.

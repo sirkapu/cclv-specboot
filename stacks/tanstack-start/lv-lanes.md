@@ -19,6 +19,6 @@ API types live in `src/contracts/`. **Import** them in your server functions (`i
 1. Validate every server-function input with zod; return the contract's success/error union, never throw raw errors to the client.
 2. Auth: check the session server-side in every server function and server route that touches user data. RLS on every user-data table, default deny.
 3. Secrets only in `*.server.ts` or server functions, read from env; never in client code, `.env`, prompts or logs.
-4. Credits via the `add_credits` RPC only (check before, deduct after success). Idempotency keys on every mutating endpoint.
+4. Idempotency keys on every endpoint where a repeat would do harm (payments, sends, credits). If the project has credits, change them only through the `add_credits` RPC, after success.
 5. Webhooks in `src/routes/api/` verify the provider signature before doing anything.
 6. Schema changes are new migrations; never edit a shipped migration. New tables need explicit grants and RLS policies in the same migration.

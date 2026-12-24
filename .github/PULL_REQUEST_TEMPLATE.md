@@ -27,7 +27,7 @@ Brief bulleted list of what's added/modified/removed.
 
 ## Testing
 
-- [ ] Ran `bin/install.sh /tmp/test-project` against a fresh empty dir and verified files copied.
+- [ ] `bash bin/selftest.sh` passes.
 - [ ] Verified cross-references in docs aren't broken (`grep -rn` for renamed files).
 - [ ] (If new skill) Skill description triggers correctly when described to CC.
 - [ ] (If new standard) Existing skills referencing the standard still work.
@@ -39,7 +39,6 @@ Brief bulleted list of what's added/modified/removed.
 - [ ] Dogfooded the engineering discipline (`template/docs/standards/base.md` §1–4): minimum code, surgical changes, verifiable outcomes.
 - [ ] Updated `README.md` if surface-level features changed.
 - [ ] If touching `template/docs/standards/base.md`, double-checked `CLAUDE.md` / `control-center/lovable-knowledge.md` for drift.
-- [ ] If touching an `OWNERSHIP.md` (in `stacks/`) or `scripts/`, ran `spec-lanes.sh` and `verify-after-pull.sh` against a test repo.
 
 ## Related
 

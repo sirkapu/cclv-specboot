@@ -1,87 +1,50 @@
 ---
 name: lv-prompt-writer
-description: Use when CC needs to write a Lovable (LV) prompt for backend work — new server function or edge function, new migration, RLS change, secrets setup, schema migration — or to hand Spec Kit's LV-lane tasks to Lovable. Triggers when CC says "write an LV prompt", "ship X to backend", "need a server function for", "need an edge function for", "Lovable needs to", "send the LV tasks", or detects that a planned slice requires a backend deliverable.
-applies_to: [CC]
-author: cclv-specboot
-version: 0.3.0
+description: Write and send a Lovable (LV) prompt, and handle its reply or pause. Use when a slice needs backend work (server or edge function, migration, RLS, auth, secrets) or when Spec Kit's LV tasks are ready to send.
 ---
 
 # lv-prompt-writer
 
-## When to use
+Every message spends Lovable credits and commits to the synced branch. Aim for one complete prompt per slice.
 
-CC needs to delegate backend work to Lovable. Use this skill BEFORE writing the prompt — it walks you through the prerequisites and enforces the correct template.
+## 1. Before writing
 
-## Procedure
+- **Is it LV's lane?** `bash scripts/lib/lanes.sh <path>...`. If CC owns it, do it yourself. If it's both, LV ships the backend and you wire the UI.
+- **Batch.** Put everything this slice needs from LV in one prompt.
+- **Contract first.** New or changed endpoint: update `src/contracts/` (`contract-writer`), commit and **push**. LV reads the synced branch, so an unpushed contract doesn't exist for it.
+- **Spec Kit:** the LV IDs from `bash scripts/spec-lanes.sh` are the scope. Split MIXED tasks first.
 
-### Step 1 — Confirm the work is in LV's lane
+## 2. Write it
 
-`OWNERSHIP.md` decides; the most specific row wins. On TanStack Start that's server functions (`*.functions.ts`), server-only modules (`*.server.ts`), `src/routes/api/`, `drizzle/`, auth screens. On the Vite + Edge Functions stack it's `supabase/functions/`, `supabase/migrations/` and auth pages. Either way LV also owns `src/components/ui/`, `src/integrations/supabase/` and build config.
+Save `control-center/lv-prompts/LV-[NAME].md` from the `TEMPLATE.md` there; delete sections that don't apply. Contracts: on TanStack Start name the file and quote only the types that change; on Vite + Edge Functions paste them verbatim, because Deno can't import them. Don't repeat LV's standing rules: Lovable already adds its Project Instructions to every message.
 
-If the work touches CC-owned files, do it yourself. If hybrid (e.g. a new server function + a hook to call it), split it: LV ships the backend; you wire the hook.
+## 3. Send it
 
-**With Spec Kit:** run `bash scripts/spec-lanes.sh` (spec-lanes skill). The LV task IDs are this prompt's scope. MIXED tasks must be split first.
+Send the file's body with `send_message` and the project ID from `CLAUDE.md`.
 
-### Step 2 — Update the contract FIRST
+- **Routine slice:** send it directly. The call waits for LV, up to 600 s. To build your own lane meanwhile, pass `wait: false`.
+- **Major or ambiguous slice:** send it with `plan_mode: true`. LV plans without editing and pauses on `plan--show`. Show Sir the plan. `respond_to_approval` with `approved` **starts the build**, so approve only when Sir wants it built. To change the plan, reject it with the reason.
+- Don't push to the synced branch while LV is editing.
 
-If the endpoint returns or accepts user-facing data:
+## 4. Handle the result
 
-1. Open or create `src/contracts/<endpoint-name>.ts`.
-2. Define `Request` and `Response` types.
-3. If failure modes are user-visible, define a discriminated union with `success: true | false`.
-4. Export type guards: `isFooSuccess(payload)`, `isFooError(payload)`.
-5. Export constants: `FOO_CREDITS`, `FOO_TIMEOUT_MS`, etc.
-6. Commit **and push** the contract before sending the prompt. Lovable reads the synced branch, so an unpushed contract doesn't exist for LV.
+If it timed out (`in_progress`) or you didn't wait, call `get_message` with the `message_id`, the `thread_id` and `wait_seconds: 55`, and repeat. Read `response.status`; the top-level status never becomes terminal. Never resend the prompt.
 
-### Step 3 — Use the template
+| `response.status` | Do |
+|-------------------|----|
+| `completed` | Go to the `lv-review` skill |
+| `awaiting_input` with an `awaiting_input` object | Show Sir the `tool_id` and `params`. Relay Sir's decision with `respond_to_approval` (`event_id` plus the turn's top-level `message_id`) |
+| `awaiting_input` with `requires_secure_form`, or without the object | A secret or a credit check-in: send Sir to `editor_url` |
+| `stopped` or `error` | Read what LV managed, then send a narrower prompt |
 
-`control-center/lv-prompts/TEMPLATE.md` is the template. Key sections:
+**Never send a new message over a pause**: it rejects LV's pending step. **Open questions:** LV can ask without pausing. Check `list_open_questions` and answer with `answer_question` *before* the next `send_message`, which closes them all. A question written in the reply text is answered with a normal message.
 
-- **Contract Types.** Depends on the stack:
-  - **TanStack Start:** name the file (`src/contracts/<name>.ts`) and tell LV to import from `@/contracts/<name>`. Quote only the types this slice adds or changes.
-  - **Vite + Edge Functions:** paste the contract **verbatim**, since Deno can't import it.
-- **Implementation Details.** Table names, column types; the server function or edge function name; auth model (RLS policy, impersonation if applicable); idempotency strategy; credit cost and when it's charged; error codes and user-facing messages; secrets required (LV asks for them through Lovable's secure input).
-- **Spec Kit tasks** (if used). The LV task IDs and lines from `specs/NNN-*/tasks.md`, plus links to `specs/NNN-*/spec.md` and `plan.md`.
-- **Slice-specific rules only.** LV's standing rules and lane list are already in its Project Instructions; don't repeat them.
-- **Reply checklist.** Point at "Reply checklist" in LV's instructions. In paste mode, ask LV to write the response file too.
+No MCP? See "Paste mode" in `control-center/workflow-guide.md`.
 
-### Step 4 — Save, then send via the Lovable MCP
+## When it goes wrong
 
-Save to `control-center/lv-prompts/LV-[NAME].md` (audit trail — always, even in MCP mode).
-
-- **Major or ambiguous slice:** send it first with `plan_mode: true`. LV plans without editing code; settle open questions in that thread. Then send a short build message ("Build the agreed plan for LV-[NAME]"). Plan turns cost credits too, so skip planning for routine slices.
-- **Otherwise:** send the prompt body with `send_message`.
-
-**No MCP connected?** Tell Sir: "Paste this into Lovable when ready", and say in the prompt that LV must write its own response file.
-
-### Step 5 — Handle the result
-
-`send_message` blocks until LV finishes (up to 600 s). Act on the result as set out in CLAUDE.md "Lovable MCP channel":
-
-- Timed out (`in_progress`): poll `get_message` with the returned `message_id` and `thread_id` until `response.status` is `completed`, `stopped`, `error` or `awaiting_input`.
-- `completed`: hand off to `lv-response-reader`. If LV asked a question in its reply, answer it with a new `send_message`.
-- `stopped` or `error`: read what LV did, then re-send a narrower prompt.
-- `awaiting_input` with an `awaiting_input` object: show Sir the `tool_id` and `params`, then call `respond_to_approval` with Sir's decision. **Never** send a new message over a pause: that rejects LV's pending tool.
-- `requires_secure_form` or a credit check-in: send Sir to `editor_url`.
-
-While LV builds, you can work on your own lane against the pushed contract (send with `wait: false` if you want the turn back immediately). Don't merge frontend that depends on the new endpoint until `lv-response-reader` and `verify-after-pull` pass. If you mock the response meanwhile, flag it loudly in `build-state.md` so the mock is removed later.
-
-## Checklist (tick before sending the prompt)
-
-- [ ] Work is in LV's lane per `OWNERSHIP.md` (or hybrid is split; Spec Kit MIXED tasks split).
-- [ ] Contract file in `src/contracts/` is updated, committed **and pushed**.
-- [ ] Contract referenced by path (TanStack Start) or pasted verbatim (Edge Functions).
-- [ ] Implementation Details lists every secret needed.
-- [ ] Testing Checklist has concrete cases (not "test it works").
-- [ ] Prompt saved to `control-center/lv-prompts/LV-[NAME].md`.
-- [ ] Sent via `send_message` (`plan_mode` first if Major), or handed to Sir to paste.
-
-## Common failure modes
-
-| Symptom | Fix |
-|---------|-----|
-| LV ships an endpoint with a different shape than the contract | The contract wasn't pushed, or (Edge Functions) wasn't pasted verbatim. Push or re-paste, then send a follow-up prompt to align. |
-| LV asks "what should the table name be?" | You skipped Implementation Details. Be explicit. |
-| LV silently changed the shape mid-implementation | LV's reply should have flagged it. If not, treat it as a lane crossing and write a hotfix prompt. |
-| LV's migration or tool call was rejected for no reason | A `send_message` went out while LV was paused. Answer pauses with `respond_to_approval`. |
-| You discover mid-build that the contract is wrong | Update the contract file first, then write a follow-up LV prompt. Never just patch the frontend to match what LV shipped. |
+| Symptom | Cause and fix |
+|---------|---------------|
+| LV's shape differs from the contract | It wasn't pushed, or wasn't pasted on the edge-function stack. Fix that, then send one follow-up |
+| LV asks for names or types | The prompt skipped "Implementation details" |
+| The contract turns out wrong mid-build | Change the contract first, then send the follow-up. Don't bend the frontend to whatever LV shipped |

@@ -1,9 +1,6 @@
 ---
 name: spec-lanes
-description: Use when a Spec Kit tasks.md exists and CC is about to implement it — before running /speckit-implement, after /speckit-tasks, or when CC says "split the tasks", "which tasks are LV's", "implement the spec", "run speckit implement". Splits tasks into CC / LV lanes from OWNERSHIP.md so CC never builds Lovable's backend.
-applies_to: [CC]
-author: cclv-specboot
-version: 0.1.0
+description: Split a Spec Kit tasks.md into CC and LV lanes. Use after /speckit-tasks and before /speckit-implement.
 ---
 
 # spec-lanes
@@ -52,7 +49,7 @@ This scoping is a prompt instruction, not a hard block. After the run, check `gi
 
 ### Step 5 — Close the loop
 
-When Lovable has pushed, pull, run `verify-after-pull.sh`, process the reply (`lv-response-reader`), then tick the LV task IDs `[X]` yourself. Re-run `spec-lanes.sh` to see what's left.
+When Lovable has pushed, review it with `lv-review`, then tick the LV task IDs `[X]` yourself. Re-run `spec-lanes.sh` to see what's left.
 
 ## Notes
 
