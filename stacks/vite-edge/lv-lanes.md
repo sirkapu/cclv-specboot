@@ -10,12 +10,12 @@ CC owns `src/components/**` (except `ui/`), `src/pages/**` (except `Auth/`), `sr
 
 ## Contracts
 
-API types live in `src/contracts/`. Edge functions can't import them (Deno isolation), so CC's prompt pastes them verbatim under `## Contract Types`. Honor them exactly: field names, optional flags, union shapes. If you need a different shape, say so loudly in your reply so CC changes the contract first.
+API types live in `src/contracts/`. Edge functions can't import them (Deno isolation), so CC's prompt pastes them verbatim under `## Contract`. Honor them exactly: field names, optional flags, union shapes. If you need a different shape, say so loudly in your reply so CC changes the contract first.
 
 ## Backend rules
 
 1. CORS on ALL responses (success, error, OPTIONS), via `supabase/functions/_shared/cors.ts`.
-2. Credits via the `add_credits` RPC only (check before, deduct after success). Idempotency keys on every mutating endpoint.
+2. Idempotency keys on every endpoint where a repeat would do harm (payments, sends, credits). Payment webhooks verify the provider's signature, and amounts are decided on the server. If the project has credits, change them only through the `add_credits` RPC, after success.
 3. RLS on every user-data table, default deny. New tables need explicit grants and RLS policies in the same migration.
 4. Realtime tables: `REPLICA IDENTITY FULL` + add them to the realtime publication in the migration.
 5. Edge functions stay focused: one responsibility, shared code in `_shared/`. Name them `kebab-case-verb-noun`.

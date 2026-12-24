@@ -24,7 +24,7 @@ This kit assumes three roles:
 Each role has its own primary doc:
 - **CC reads** `CLAUDE.md` first.
 - **LV reads** its Lovable Project Instructions (canonical copy: `control-center/lovable-knowledge.md`).
-- **CW reads** the CW brief CC writes for it, plus `OWNERSHIP.md`.
+- **CW reads** the brief CC writes for it, plus `docs/standards/qa.md`.
 - **Everyone** reads the routing block in `AGENTS.md`, which tells each agent which role it plays.
 
 ## Three sources of truth
@@ -47,9 +47,9 @@ And `AGENTS.md` can't be one role's private doc either. Codex, Cursor, Copilot, 
 
 Our split:
 - `AGENTS.md` — a short, role-neutral routing block (between `CCLV` markers) next to Lovable's own content: "Lovable's agent is LV; every other agent is CC; CW is a subagent."
-- `CLAUDE.md` — long, CC-specific. It imports `AGENTS.md`, so CC also sees the rules Lovable recorded.
+- `CLAUDE.md` — short, CC-specific. It imports `AGENTS.md`, so CC also sees the rules Lovable recorded.
 - LV's Project Instructions — LV's identity, lane and backend rules, inside Lovable's 10,000-character field.
-- All of them point to `docs/standards/base.md` first.
+- Each is enough for normal work, and points to the section of `docs/standards/` that holds the detail.
 
 Shared standards in one file; role-specific docs layer on top.
 
@@ -57,13 +57,22 @@ Shared standards in one file; role-specific docs layer on top.
 
 The `control-center/` directory is the asynchronous communication channel between CC, LV, and CW:
 
-- CC writes `lv-prompts/LV-[NAME].md` and sends it over the Lovable MCP → LV executes and replies → CC records the reply in `lv-responses/LV-[NAME]-response.md` (in paste mode, LV writes it).
+- CC writes `lv-prompts/LV-[NAME].md` and sends it over the Lovable MCP → LV executes and replies → CC records the outcome in the same file (in paste mode, LV writes `lv-responses/`).
 - LV writes `lv-blockers/LV-[NAME]-blocker.md` when stuck → CC reads at the start of next session.
 - CC writes `cw-briefs/CW-[NAME].md` → CW executes, writes `cw-reports/CW-[NAME]-report.md`.
-- `build-state.md` is the running session log.
+- `build-state.md` holds the current state and the last three sessions; older ones move to an archive.
 - `checklists/` is for cross-session resume on multi-step work.
 
 Without this structure, "what's LV doing right now" and "did LV finish what I asked yesterday" require git archaeology. With it, the answer is in a markdown file.
+
+## Why the context budget
+
+An agent pays for everything in its context again on every turn, and attention drops as context grows. The first versions of this kit had every agent read the shared standards, its own doc, the ownership matrix and the whole session log before doing anything. In one real project that log reached 65 KB. So:
+
+- **Always loaded:** only what every session needs (`CLAUDE.md`, the routing block, LV's Project Instructions). `bin/selftest.sh` enforces a size budget on each.
+- **Scripts instead of reading:** `start.sh` prints the briefing, `lanes.sh` answers who owns a path, and the audit prints a log only when something fails.
+- **One place per rule.** A rule repeated in two files costs twice, then drifts.
+- **Write down only what git can't tell you.** Reports that restate a diff aren't written.
 
 ## Why contracts
 

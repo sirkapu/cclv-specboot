@@ -1,12 +1,12 @@
 ---
 name: backend-standards
-description: LV-specific Supabase backend development standards. Read after base.md.
+description: Backend code patterns for LV. Open the section for what you're building.
 applies_to: [LV]
 ---
 
 # Backend Standards
 
-LV's deep reference for backend endpoints, migrations, RLS, and auth work. Read `base.md` first.
+Patterns for endpoints, migrations, RLS and auth work. Read the section you need, not the whole file: §0.1 server functions, §1–§3 edge functions, §4 migrations, §5 RLS, §6 credits (only if the project has them), §7 idempotency, §8 response shape, §10 storage, §11 realtime, §12 auth screens.
 
 ## 0. Which stack?
 

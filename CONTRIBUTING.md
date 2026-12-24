@@ -11,10 +11,10 @@ Thanks for considering a contribution. The goal of this kit is to make CC + LV +
 - **`template/`** — everything that gets copied into user projects:
   - `CLAUDE.md` (CC's doc), `AGENTS.md` (the CCLV routing block), `control-center/lovable-knowledge.md` (LV's Project Instructions).
   - `docs/standards/` — shared + per-role standards.
-  - `ai-specs/agents/` — agent persona definitions.
+  - `ai-specs/agents/` — the `cw-reviewer` subagent.
   - `ai-specs/skills/` — reusable workflow skills.
   - `control-center/` — workflow templates.
-  - `src/contracts/`, `scripts/` (`verify-after-pull.sh` and `spec-lanes.sh` share `scripts/lib/lanes.sh`, which parses `OWNERSHIP.md`), `.env.example`, etc.
+  - `src/contracts/`, `scripts/` (`start.sh` briefs a session; `verify-after-pull.sh` and `spec-lanes.sh` share `scripts/lib/lanes.sh`, which parses `OWNERSHIP.md`), `.env.example`, etc.
 
 ## How to propose a change
 
@@ -32,9 +32,6 @@ A skill lives at `template/ai-specs/skills/<skill-name>/SKILL.md`. Format:
 ---
 name: <kebab-case>
 description: <one-line summary — used for auto-matching against user requests>
-applies_to: [CC] | [LV] | [CW] | [CC, LV, CW]
-author: <name>
-version: 0.1.0
 ---
 
 # <skill-name>
@@ -57,7 +54,7 @@ After adding:
 
 ## Adding a new standard
 
-Standards live in `template/docs/standards/`. Edit the relevant file (`base.md`, `frontend.md`, `backend.md`, `qa.md`, `documentation.md`) or create a new one.
+Standards live in `template/docs/standards/`. Edit the relevant file (`base.md`, `frontend.md`, `backend.md`, `qa.md`) or create a new one.
 
 - Keep each under 400 lines; split if larger.
 - Test against the existing skills — if a skill references the standard, make sure it still works after the change.
@@ -81,7 +78,8 @@ Add a tool-specific entry file only when a tool doesn't read `AGENTS.md` at all,
 - Markdown only; no HTML except in special cases.
 - File size ceilings (dogfooded — these apply to this repo's own files):
   - Standards: under 400 lines.
-  - Skills: under 200 lines.
+  - Skills: under 100 lines. The description is loaded in every session, so keep it to what it does and when to use it, under 250 characters.
+  - Always-loaded files (`CLAUDE.md`, the CCLV block, `lovable-knowledge.md`): the budgets in `bin/selftest.sh`. Move detail to a skill or a standard before raising one.
   - Templates: under 200 lines.
   - Repo-level docs: pragmatic, but split if over 500.
 - Tone: direct, no fluff, no marketing language.
@@ -95,18 +93,13 @@ Semver. Bump in `CHANGELOG.md`:
 - **MINOR** (`0.X.0`): new skills, new standards, new templates, multi-IDE support additions.
 - **MAJOR** (`X.0.0`): breaking changes to the workflow model (new player added, ownership matrix restructured).
 
-## Testing (manual)
+## Testing
 
-This kit doesn't have automated tests yet. Verify manually:
+```bash
+bash bin/selftest.sh
+```
 
-1. Run `bin/install.sh /tmp/test-project` against a fresh empty directory (expect stack `tanstack-start`), then against a directory with a Lovable-style `AGENTS.md` (expect the CCLV block inserted after `LOVABLE:END`) and a Vite project (expect `vite-edge`).
-2. Confirm all files copied and no `<!-- cclv:stack` markers remain in `CLAUDE.md` or `control-center/lovable-knowledge.md`.
-3. Confirm `.claude/skills/` and `.claude/agents/cw-reviewer.md` symlinks created (macOS/Linux).
-4. Confirm `.gitignore.append` merged into `.gitignore`.
-5. Re-run the installer on the same directory: no second CCLV block, nothing overwritten.
-6. Check LV's Project Instructions stay under 10,000 characters: `awk 'c==0 && /-->/ {c=1; next} c==1' control-center/lovable-knowledge.md | wc -m`.
-7. Run the scripts with macOS's `/bin/bash` (3.2): `bash -n` on each, plus `scripts/spec-lanes.sh` on a sample `tasks.md`.
-8. Lane lookups: `source template/scripts/lib/lanes.sh; lanes_load stacks/tanstack-start/OWNERSHIP.md; lane_owner <path>` must give LV for `src/components/x/y.functions.ts` and `src/routes/a.server.ts` (file-kind rows beat folder rows), CC for `src/routes/authors.tsx`, LV for `src/routes/auth.callback.tsx`.
+It installs the kit into throwaway repos for both stacks and checks the installer, placeholders, lane lookups, `start.sh`, the audit, log rotation, `spec-lanes.sh`, cross-references and context budgets. On macOS run it with `/bin/bash` (3.2), the oldest shell we support. Add a check when you fix a script bug.
 
 For doc changes, also `grep -rn "<file-you-changed>"` to catch broken cross-references.
 

@@ -2,10 +2,14 @@
 set -euo pipefail
 
 # cclv-specboot installer
-# Usage: bash bin/install.sh [--stack tanstack-start|vite-edge] /path/to/your/project
+# Usage: bash bin/install.sh [options] /path/to/your/project
 
 usage() {
-    echo "Usage: bin/install.sh [--stack tanstack-start|vite-edge] /path/to/your/project"
+    echo "Usage: bin/install.sh [options] /path/to/your/project"
+    echo ""
+    echo "  --stack tanstack-start|vite-edge   override stack detection"
+    echo "  --name, --tagline, --audience, --language, --lovable-id VALUE"
+    echo "                                     fill the project placeholders in the installed files"
     echo ""
     echo "Installs the cclv-specboot template into a target project directory."
     echo "Non-destructive: existing files are never overwritten. AGENTS.md gets a"
@@ -13,11 +17,23 @@ usage() {
 }
 
 STACK=""; TARGET=""
+P_NAME=""; P_TAGLINE=""; P_AUDIENCE=""; P_LANGUAGE=""; P_LOVABLE_ID=""
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --stack)
             [[ -n "${2:-}" ]] || { echo "Error: --stack needs a value"; usage; exit 1; }
             STACK="$2"
+            shift 2
+            ;;
+        --name|--tagline|--audience|--language|--lovable-id)
+            [[ -n "${2:-}" ]] || { echo "Error: $1 needs a value"; usage; exit 1; }
+            case "$1" in
+                --name) P_NAME="$2" ;;
+                --tagline) P_TAGLINE="$2" ;;
+                --audience) P_AUDIENCE="$2" ;;
+                --language) P_LANGUAGE="$2" ;;
+                --lovable-id) P_LOVABLE_ID="$2" ;;
+            esac
             shift 2
             ;;
         -h|--help) usage; exit 0 ;;
@@ -103,6 +119,33 @@ insert_stack() {
     rm -f "$tmp"
 }
 
+# fill_placeholders FILE — replace {{NAME}} with the values given as options ({{TODAY}}
+# always). Literal replacement, so values may hold any character. Unset ones stay.
+fill_placeholders() {
+    local f="$1" tmp
+    grep -q '{{[A-Z_]*}}' "$f" || return 0
+    tmp="$(mktemp)"
+    V_PROJECT_NAME="$P_NAME" V_PROJECT_TAGLINE="$P_TAGLINE" V_PROJECT_DOMAIN="$P_AUDIENCE" \
+    V_PRIMARY_LANGUAGE="$P_LANGUAGE" V_LOVABLE_PROJECT_ID="$P_LOVABLE_ID" V_TODAY="$(date +%F)" \
+    awk '
+        BEGIN { n = split("PROJECT_NAME PROJECT_TAGLINE PROJECT_DOMAIN PRIMARY_LANGUAGE LOVABLE_PROJECT_ID TODAY", keys, " ") }
+        {
+            for (i = 1; i <= n; i++) {
+                value = ENVIRON["V_" keys[i]]
+                if (value == "") continue
+                token = "{{" keys[i] "}}"; out = ""; rest = $0
+                while ((at = index(rest, token)) > 0) {
+                    out = out substr(rest, 1, at - 1) value
+                    rest = substr(rest, at + length(token))
+                }
+                $0 = out rest
+            }
+            print
+        }' "$f" > "$tmp"
+    cat "$tmp" > "$f"
+    rm -f "$tmp"
+}
+
 # Copy template content, never overwriting existing files.
 # NOTE: `cp -rn` exits 1 on macOS when it skips an existing file, which under
 # `set -euo pipefail` kills the script right here. Use a per-file loop instead
@@ -121,6 +164,7 @@ copy_file() {
         mkdir -p "$(dirname "$dest")"
         cp "$src" "$dest"
         insert_stack "$dest"
+        fill_placeholders "$dest"
         COPIED=$((COPIED+1))
     fi
 }
@@ -138,6 +182,7 @@ BLOCK_FILE="$(mktemp)"
 awk '/<!-- CCLV:BEGIN -->/ {f = 1} f {print} /<!-- CCLV:END -->/ {f = 0}' "$TEMPLATE_DIR/AGENTS.md" > "$BLOCK_FILE"
 if [[ ! -e "$TARGET/AGENTS.md" ]]; then
     cp "$TEMPLATE_DIR/AGENTS.md" "$TARGET/AGENTS.md"
+    fill_placeholders "$TARGET/AGENTS.md"
     echo "  ✓ Created AGENTS.md (CCLV routing block)"
 elif grep -qF '<!-- CCLV:BEGIN -->' "$TARGET/AGENTS.md"; then
     echo "  ✓ AGENTS.md already has a CCLV block (left as is)"
@@ -201,6 +246,7 @@ fi
 # Set up .claude/skills/ and .claude/agents/ symlinks (macOS/Linux only)
 if [[ "$OSTYPE" == "darwin"* || "$OSTYPE" == "linux"* ]]; then
     if [[ -d "$TARGET/ai-specs/skills" ]]; then
+        LINKED=0
         mkdir -p "$TARGET/.claude/skills"
         for skill_dir in "$TARGET/ai-specs/skills"/*/; do
             [[ ! -d "$skill_dir" ]] && continue
@@ -208,17 +254,17 @@ if [[ "$OSTYPE" == "darwin"* || "$OSTYPE" == "linux"* ]]; then
             link_path="$TARGET/.claude/skills/$skill_name"
             if [[ ! -e "$link_path" ]]; then
                 ln -s "../../ai-specs/skills/$skill_name" "$link_path"
-                echo "  ✓ symlink .claude/skills/$skill_name → ai-specs/skills/$skill_name"
+                LINKED=$((LINKED+1))
             fi
         done
+        echo "  ✓ Linked $LINKED skills into .claude/skills/"
     fi
-    # CW runs as a Claude Code subagent. (cc-architect duplicates the main
-    # session and lv-backend is Lovable's persona, so neither is linked.)
+    # CW runs as a Claude Code subagent.
     if [[ -f "$TARGET/ai-specs/agents/cw-reviewer.md" ]]; then
         mkdir -p "$TARGET/.claude/agents"
         if [[ ! -e "$TARGET/.claude/agents/cw-reviewer.md" ]]; then
             ln -s "../../ai-specs/agents/cw-reviewer.md" "$TARGET/.claude/agents/cw-reviewer.md"
-            echo "  ✓ symlink .claude/agents/cw-reviewer.md → ai-specs/agents/cw-reviewer.md"
+            echo "  ✓ Linked the cw-reviewer subagent into .claude/agents/"
         fi
     fi
 else
@@ -233,18 +279,15 @@ echo ""
 echo "✓ Template copied (existing files preserved)"
 echo ""
 echo "Next steps:"
-echo "  1. Fill {{PLACEHOLDERS}} in CLAUDE.md, AGENTS.md, OWNERSHIP.md and control-center/:"
-echo "       grep -rlE '\{\{[A-Z_]+\}\}' \"$TARGET\" --exclude-dir=node_modules --exclude-dir=.git"
-echo "  2. Connect the Lovable MCP (recommended):"
-echo "       claude mcp add --transport http lovable https://mcp.lovable.dev"
-echo "  3. Sync LV's Project Instructions: with the MCP, ask CC to run the kb-sync skill;"
-echo "     without it, paste control-center/lovable-knowledge.md into Lovable → Project settings → Instructions"
-echo "  4. Push AGENTS.md to the branch Lovable syncs: it's the repo file Lovable always reads"
+step=1
+next() { echo "  $step. $1"; step=$((step+1)); }
+LEFT="$(cd "$TARGET" && grep -rlE '\{\{[A-Z_]+\}\}' CLAUDE.md AGENTS.md OWNERSHIP.md .env.example control-center 2>/dev/null | tr '\n' ' ' || true)"
+[[ -n "$LEFT" ]] && next "Fill the {{PLACEHOLDERS}} left in: $LEFT"
+next "Connect the Lovable MCP if you haven't: claude mcp add --transport http lovable https://mcp.lovable.dev"
+next "Commit and push, so Lovable sees AGENTS.md on its synced branch"
+next "Sync LV's Project Instructions: ask Claude Code to run the kb-sync skill (no MCP: paste control-center/lovable-knowledge.md)"
 if [[ -d "$TARGET/.specify" ]]; then
-    echo "  5. Spec Kit detected (.specify/): split each tasks.md with the spec-lanes skill before /speckit-implement"
-else
-    echo "  5. Optional, Spec Kit as the spec layer (see INSTALL.md):"
-    echo "       uv tool install specify-cli && specify init --here --integration claude"
+    next "Spec Kit detected: split each tasks.md with the spec-lanes skill before /speckit-implement"
 fi
-echo "  6. After your first pull from Lovable: bash scripts/verify-after-pull.sh"
-echo "  7. See INSTALL.md for full setup details"
+next "Start every session with: bash scripts/start.sh"
+echo "  Details, and Spec Kit as an optional spec layer: INSTALL.md"

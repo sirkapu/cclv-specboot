@@ -1,12 +1,12 @@
 ---
 name: frontend-standards
-description: CC-specific frontend development standards. Read after base.md.
+description: Frontend code patterns for CC. Open it when building UI.
 applies_to: [CC]
 ---
 
 # Frontend Standards
 
-CC's deep reference for React + TypeScript + Tailwind + shadcn frontend work. Read `base.md` first. Where the two Lovable stacks differ, both are given: **TanStack Start** (default since 2026-05-13) and **Vite + Edge Functions** (older projects). `CLAUDE.md` says which one this project uses.
+Patterns for React + TypeScript + Tailwind + shadcn work. In a project that existed before the kit, the code's own patterns win; use these for new code. Where the two Lovable stacks differ, both are given: **TanStack Start** (default since 2026-05-13) and **Vite + Edge Functions** (older projects). `CLAUDE.md` says which one this project uses.
 
 ## 1. React patterns
 

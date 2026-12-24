@@ -87,3 +87,6 @@ What changed since this record was written:
 - The `ultrathink` keyword is now documented on Claude Code's model-configuration page. Typed in a prompt it adds a deeper-reasoning instruction for that turn; since v2.1.311 (current: v2.1.312) it can also raise that turn to `xhigh`. Written inside a file it has no documented effect.
 - On Opus 5.5, Sonnet 5.5, Haiku 5.5 and the Fable models, thinking can't be switched off; effort is the dial. So "no extended-thinking trigger" on the Trivial rung now just means "don't raise effort". The wording stays byte-pinned to `sirkapu/gadd`; any rewording should be proposed there first.
 
+## Update 2026-12-23 (v0.5.0)
+
+The three ratified lines are unchanged and now live in **one** place, `template/docs/standards/base.md` §1. The copy in `template/CLAUDE.md` was removed: the four disciplines were loaded twice per session, and a second copy is how the wording drifted before. The operational table no longer names model versions; it says "the session's default effort", because the default changes with the model.

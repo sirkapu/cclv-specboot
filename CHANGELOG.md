@@ -2,6 +2,52 @@
 
 All notable changes to cclv-specboot. Follows [Keep a Changelog](https://keepachangelog.com).
 
+## [0.5.0] — 2026-12-23
+
+Context diet. The kit told every agent to read far more than a task needs, and repeated the same rules in several files. Sizes below are bytes on a fresh install.
+
+### Changed — what each agent loads
+- **CC, session start.** The protocol was: read `base.md`, re-read `CLAUDE.md` (already in context), read `OWNERSHIP.md`, then the whole session log. It is now one command, `scripts/start.sh`, which pulls, audits Lovable's commits and prints the current state, blockers, open checklists and recent commits.
+- **`CLAUDE.md`** holds only what every session needs. The disciplines, contract rules and MCP manual it duplicated live in `base.md` and the skills.
+- **LV.** The Project Instructions told Lovable to read `base.md` and `backend.md` on every prompt. They are now self-contained, and name `backend.md` as a reference to open by section.
+- **CW** starts with `omitClaudeMd: true` and reads its brief and a shorter `qa.md`.
+- **`build-state.md`** has a `NOW` block and keeps three sessions; `scripts/rotate-build-state.sh` moves older ones to an archive. In a real project the log had reached 65 KB, read at every start.
+
+### Changed — workflow
+- Frontend-only slices skip Lovable and the control-center paperwork. CW runs are for risky or user-facing flows.
+- One Lovable message per slice, and one fix prompt for several problems. Lovable's work is reviewed with local `git diff` by path instead of MCP diffs.
+- The outcome of an LV prompt is one line in the prompt file. `lv-responses/` is for paste mode only.
+- `lv-response-reader` and the `verify-after-pull` skill overlapped and both loaded; they are now **`lv-review`**. The script `verify-after-pull.sh` stays.
+- `verify-after-pull.sh` prints one line when lint or build passes and the log only when it fails; it says so when dependencies aren't installed, and takes `--if-lovable`.
+- `bash scripts/lib/lanes.sh <path>` answers who owns a path.
+
+### Fixed
+- **Lovable MCP.** Plan mode pauses for approval (`plan--show`), and approving it starts the build; the kit said to send a second "build it" message, which rejects the plan. Added `list_open_questions` / `answer_question` (a new message closes open questions) and `wait_seconds` polling. Dropped tool names that no longer exist.
+- **Git flow.** `base.md` described `main` as staging with a separate `prod` branch. In Lovable, publishing ships `main`, so `main` has to stay releasable; the rollback steps now match.
+- `cw-report-triage` suggested amending the last fix commit, against the kit's own rule on pushed history.
+- `kb-sync` reads the project's existing instructions before the first sync, which replaces the whole field.
+- Rules about credits apply only to projects that have a credits system.
+- `OWNERSHIP.md` had no row for `src/assets/`, `src/App.css`, `src/test/`, `vitest.config.ts` and other common paths. `src/**` now falls back to CC.
+
+### Added
+- Installer options `--name`, `--tagline`, `--audience`, `--language` and `--lovable-id` fill the placeholders.
+- `bin/selftest.sh`: installs the kit into throwaway repos for both stacks, tests the scripts, and enforces size budgets on the always-loaded files.
+
+### Removed
+- Skills `commit` and `using-git-worktrees` (covered by base.md §9 and Claude Code's own `--worktree`), `documentation.md` (covered by `update-control-center` and `kb-sync`), and the `cc-architect` and `lv-backend` personas, which nothing loaded.
+
+### Migration from 0.4.x
+1. Delete the kit's files you haven't customized (`scripts/`, `ai-specs/`, `docs/standards/`, `GEMINI.md`, `.cursor/rules/main.mdc`, the `TEMPLATE.md` files) and re-run the installer. Then run `bash scripts/sync-agent-symlinks.sh`.
+2. Merge by hand what holds project content: `CLAUDE.md`, `OWNERSHIP.md`, `control-center/lovable-knowledge.md`, the CCLV block of `AGENTS.md`. Then run `kb-sync`.
+3. Add a `## NOW` block to the top of `build-state.md` and run `bash scripts/rotate-build-state.sh`. Rotation looks for `## Session` headings.
+4. `base.md` sections were renumbered: git flow is §10 (was §13), recovery §11 (was §14), secrets §12 (was §15).
+
+## [0.4.1] — 2026-10-30
+
+### Fixed — lane scripts (found by Codex's PR review on a project install)
+- `verify-after-pull.sh` judged the `AGENTS.md` CCLV block by comparing the start and end of the whole pull. A CC block edit pulled together with a Lovable commit that touched only Lovable's notes was reported as a Lovable crossing, and a Lovable block edit that a later commit restored went unreported. It now checks each Lovable commit against its parents (a merge that keeps one side's block isn't an edit) and names the offending commits.
+- `spec-lanes.sh` ignored `Human`-owned paths, so a task naming `.env.local` and `README.md` landed in the CC lane and in the printed `/speckit-implement` call. Such tasks now get a `HUMAN` lane (`--ids HUMAN`), which takes precedence and stays out of every agent's list.
+
 ## [0.4.0] — 2026-10-28
 
 Research and plan: `docs/superpowers/specs/2026-10-28-kit-refresh-plan.md`.
