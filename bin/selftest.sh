@@ -108,7 +108,17 @@ for stack in tanstack-start vite-edge; do
     check "failing lint fails the audit" test $code -ne 0
     check "failure prints its log" grep -q LINTERR "$WORK/out"
     refute "success stays quiet" grep -q NOISE "$WORK/out"
-    git checkout -q package.json
+
+    # ESLint projects: only the files in the range are linted, so old errors don't count.
+    echo '{"scripts":{"lint":"eslint ."}}' > package.json
+    mkdir -p node_modules/.bin
+    printf '#!/bin/sh\necho "ARGS $*"; case "$*" in *bad.ts*) exit 1;; esac\n' > node_modules/.bin/eslint
+    chmod +x node_modules/.bin/eslint
+    echo 1 > src/bad.ts; commit dev bad; echo 1 > src/good.ts; commit dev good
+    VERIFY_RANGE=HEAD~1..HEAD bash scripts/verify-after-pull.sh > "$WORK/out" 2>&1; code=$?
+    check "old lint errors don't fail the audit" test $code -eq 0
+    VERIFY_RANGE=HEAD~2..HEAD bash scripts/verify-after-pull.sh > "$WORK/out" 2>&1; code=$?
+    check "new lint errors do" test $code -ne 0
 
     # Rotation keeps the newest sessions and loses nothing.
     { printf '# B\n\n## NOW\n- x\n\n'; for i in 6 5 4 3 2 1; do printf '## Session %s\n- did %s\n\n' "$i" "$i"; done; } > control-center/build-state.md

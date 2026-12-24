@@ -82,7 +82,7 @@ See [CONTRIBUTING.md](./CONTRIBUTING.md) — covers project layout, how to add a
 
 ## Status
 
-**v0.5.0 — context diet.** One script briefs each session instead of a list of files to read, rules live in one place, Lovable gets a self-contained instruction sheet, and the MCP loop matches Lovable's current tools. `bin/selftest.sh` installs the kit into throwaway repos, checks the scripts, and fails if the always-loaded files grow past their budget.
+**v0.5.1 — context diet.** One script briefs each session instead of a list of files to read, rules live in one place, Lovable gets a self-contained instruction sheet, and the MCP loop matches Lovable's current tools. `bin/selftest.sh` installs the kit into throwaway repos, checks the scripts, and fails if the always-loaded files grow past their budget.
 
 See [CHANGELOG.md](./CHANGELOG.md) for the full list.
 
