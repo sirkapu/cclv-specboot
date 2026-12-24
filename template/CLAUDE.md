@@ -42,8 +42,8 @@ Who owns a path? `bash scripts/lib/lanes.sh <path>...` answers from `OWNERSHIP.m
 
 - Every `send_message` spends credits and commits to the synced branch. Use LV only for work in its lane, and batch it into one message per slice.
 - Read code from the local clone after a pull, not through the MCP.
-- **Live site:** what is on `main` goes public when someone publishes in Lovable (`deploy_project` or the Publish button), so keep `main` releasable. Publishing always needs Sir's OK.
-- **Ask Sir first:** publishing, `respond_to_approval` (Sir decides, you relay), anything workspace-wide, and any tool that creates, deletes or changes project settings. `set_project_knowledge` is fine as part of `kb-sync`.
+- **Live site:** what is on `main` goes public when someone publishes in Lovable (`deploy_project` or the Publish button), so keep `main` releasable. Publish when Sir's request includes it ("fix it and publish"); otherwise ask once, when it's ready.
+- **Ask Sir first:** `respond_to_approval` (Sir decides, you relay), anything workspace-wide, and any tool that creates, deletes or changes project settings. `set_project_knowledge` is fine as part of `kb-sync`.
 - `query_database` is SELECT only. Schema and data changes go through an LV prompt.
 - Never answer a paused turn with `send_message` (it rejects LV's pending step), and never take a secret in chat: send Sir to the Lovable editor.
 
@@ -53,7 +53,7 @@ Who owns a path? `bash scripts/lib/lanes.sh <path>...` answers from `OWNERSHIP.m
 2. Every backend endpoint validates its input and returns the contract's shape on success and on error.
 3. Migrations are append-only. Never rewrite pushed history.
 4. File ceilings: 200 lines for services, utils, config and types; 300 for components and hooks; 50 per function. Mock data, locale files and pure types are exempt.
-5. Engineering discipline (base.md §1): state assumptions and ask when unclear, write the minimum code, touch only what the task needs, and verify the result. For you, "verify" means lint, build, and the flow in a browser.
+5. Engineering discipline (base.md §1): if a step can be undone, pick the sensible option, say which and continue; ask only when it can't. Write the minimum code, touch only what the task needs, and verify the result. For you, "verify" means lint, build, and the flow in a browser.
 
 ## Open when needed
 
